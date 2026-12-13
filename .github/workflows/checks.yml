@@ -1,0 +1,83 @@
+name: checks
+
+# Runs on every pull request and on pushes to main.
+# The job names (shell, powershell, files) are the status checks that the
+# main-needs-pr ruleset requires. Rename a job only together with the ruleset.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install zsh
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh
+      - name: shellcheck (errors fail, warnings are shown)
+        run: |
+          set -euo pipefail
+          shellcheck --version | head -2
+          sh_files=(); zsh_files=()
+          while IFS= read -r -d '' f; do
+            if head -n1 "$f" | grep -q 'zsh'; then zsh_files+=("$f"); else sh_files+=("$f"); fi
+          done < <(git ls-files -z -- '*.sh' '*.bash' '*.zsh')
+          echo "sh/bash: ${#sh_files[@]} files, zsh: ${#zsh_files[@]} files"
+          shellcheck -S warning -f gcc "${sh_files[@]}" || true
+          shellcheck -S error "${sh_files[@]}"
+          printf '%s\0' "${zsh_files[@]}" > zsh-files.lst
+      - name: zsh syntax
+        run: |
+          set -euo pipefail
+          fail=0
+          while IFS= read -r -d '' f; do
+            zsh -n "$f" || { echo "::error file=$f::zsh syntax error"; fail=1; }
+          done < zsh-files.lst
+          exit $fail
+
+  powershell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Parse and PSScriptAnalyzer (errors fail)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+          $files = @(git ls-files '*.ps1' '*.psm1' '*.psd1')
+          "PowerShell files: $($files.Count)"
+          $failed = 0
+          foreach ($f in $files) {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$errors)
+            foreach ($e in $errors) { "::error file=$f,line=$($e.Extent.StartLineNumber)::$($e.Message)"; $failed++ }
+            $results = Invoke-ScriptAnalyzer -Path $f -Severity Error, Warning
+            foreach ($r in $results) {
+              $level = if ($r.Severity -eq 'Error') { 'error' } else { 'warning' }
+              "::${level} file=$f,line=$($r.Line)::$($r.RuleName): $($r.Message)"
+              if ($r.Severity -eq 'Error') { $failed++ }
+            }
+          }
+          "Errors: $failed"
+          if ($failed -gt 0) { exit 1 }
+
+  files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: JSON, plist and mobileconfig parse
+        run: python3 -I .github/scripts/check_files.py
