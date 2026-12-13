@@ -1,0 +1,54 @@
+name: Bug report
+description: A script or tool does not work as described.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste secrets, tokens, tenant IDs, user or device names, or customer names.
+        Security problem? Use "Report a vulnerability" on the Security tab, not an issue.
+  - type: input
+    id: script
+    attributes:
+      label: Script or tool
+      description: Path in this repository.
+      placeholder: "macOS/…/script.sh"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - macOS
+        - Windows
+        - iOS/iPadOS
+        - Android
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. …\n2. …"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Intune / Graph context
+      description: How it was deployed (script, app, profile), OS version, run as user or root. No tenant IDs, user or device names.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or output
+      description: Redact anything sensitive first.
+      render: text
