@@ -1,4 +1,4 @@
-# !/bin/bash
+#!/bin/bash
 # set -x
 # uncomment the previous line if you want to run the script line by line.
 # in terminal type: bash -x scriptname
