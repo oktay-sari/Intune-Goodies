@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ideas and questions
+    url: https://github.com/oktay-sari/Intune-Goodies/discussions/categories/ideas
+    about: Share an idea or ask a question in Discussions first.
+  - name: Report a vulnerability
+    url: https://github.com/oktay-sari/Intune-Goodies/security/advisories/new
+    about: Report security problems privately. Never in a public issue.

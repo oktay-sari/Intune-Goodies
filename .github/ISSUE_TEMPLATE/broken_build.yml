@@ -1,0 +1,43 @@
+name: Broken build
+description: A script fails to parse, lint or package.
+title: "[build] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Do not paste secrets or tokens from logs.
+  - type: input
+    id: script
+    attributes:
+      label: Script or package
+      description: Path in this repository.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Branch or commit
+    validations:
+      required: true
+  - type: dropdown
+    id: what
+    attributes:
+      label: What fails
+      options:
+        - Parse or syntax
+        - Lint (PSScriptAnalyzer, shellcheck)
+        - Packaging (.pkg, .intunewin)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Failing step and error
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you already tried
